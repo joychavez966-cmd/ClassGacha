@@ -1,0 +1,2320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ClassGacha — Interactive Classroom Picker & Teaching Hub</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Fredoka for playful display, Plus Jakarta Sans for clean UI -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --font-display: 'Fredoka', sans-serif;
+            --font-body: 'Plus Jakarta Sans', sans-serif;
+            --bg-gradient: radial-gradient(circle at top left, #eef2ff 0%, #f8fafc 45%, #fef3c7 100%);
+            --surface-bg: rgba(255, 255, 255, 0.88);
+            --surface-border: rgba(226, 232, 240, 0.85);
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --primary-color: #4f46e5;
+            --accent-color: #f59e0b;
+            --machine-top: #f43f5e;
+            --machine-mid: #e11d48;
+            --machine-bot: #be123c;
+            --machine-trim: #881337;
+            --globe-bg: linear-gradient(180deg, #e0f2fe 0%, #ffffff 55%, #e0e7ff 100%);
+        }
+
+        body {
+            font-family: var(--font-body);
+            background: var(--bg-gradient);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+            transition: background 0.4s ease, color 0.3s ease;
+        }
+
+        .theme-surface {
+            background: var(--surface-bg);
+            border-color: var(--surface-border);
+            color: var(--text-primary);
+        }
+
+        .theme-text-muted {
+            color: var(--text-secondary);
+        }
+
+        .theme-machine-body {
+            background: linear-gradient(180deg, var(--machine-top) 0%, var(--machine-mid) 50%, var(--machine-bot) 100%);
+            border-color: var(--machine-top);
+        }
+
+        .theme-machine-panel {
+            background-color: var(--machine-trim);
+        }
+
+        .theme-globe-bg {
+            background: var(--globe-bg);
+        }
+
+        .font-display {
+            font-family: var(--font-display);
+        }
+
+        /* Glass Dome Gloss & Reflection */
+        .gacha-dome-overlay {
+            background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.12) 35%, rgba(15, 23, 42, 0.08) 85%, rgba(15, 23, 42, 0.22) 100%);
+            box-shadow: inset 0 8px 24px rgba(255, 255, 255, 0.65), inset 0 -10px 25px rgba(15, 23, 42, 0.15);
+            pointer-events: none;
+        }
+
+        /* Crank Rotation Animation */
+        @keyframes crankSpin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .animate-crank {
+            animation: crankSpin 0.65s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        /* Capsule Drop into Chute */
+        @keyframes chuteDrop {
+            0% { transform: translateY(-60px) scale(0.6) rotate(-25deg); opacity: 0; }
+            60% { transform: translateY(6px) scale(1.05) rotate(10deg); opacity: 1; }
+            80% { transform: translateY(-3px) scale(0.98) rotate(-4deg); }
+            100% { transform: translateY(0) scale(1) rotate(0deg); opacity: 1; }
+        }
+        .animate-chute-drop {
+            animation: chuteDrop 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* Winner Modal Reveal */
+        @keyframes popReveal {
+            0% { transform: scale(0.5) translateY(30px); opacity: 0; }
+            70% { transform: scale(1.04) translateY(-4px); opacity: 1; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+        .animate-pop-reveal {
+            animation: popReveal 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* Machine Thrill Shake */
+        @keyframes machineThrillShake {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            20% { transform: translate(-4px, 2px) rotate(-0.8deg); }
+            40% { transform: translate(4px, -2px) rotate(0.8deg); }
+            60% { transform: translate(-3px, -2px) rotate(-0.5deg); }
+            80% { transform: translate(3px, 2px) rotate(0.5deg); }
+        }
+        .animate-machine-thrill {
+            animation: machineThrillShake 0.16s linear infinite;
+        }
+
+        /* Suspense Ticker Pulse */
+        @keyframes suspensePulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        .animate-suspense-pulse {
+            animation: suspensePulse 0.35s ease-in-out infinite;
+        }
+
+        /* Custom subtle scrollbars */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Slide-over Drawer Transitions */
+        #customizeDrawerBackdrop {
+            transition: opacity 0.3s ease;
+        }
+        #customizeDrawerPanel {
+            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+    </style>
+</head>
+<body class="selection:bg-indigo-200 selection:text-indigo-900">
+
+    <!-- Confetti Canvas Overlay -->
+    <canvas id="confettiCanvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
+
+    <!-- Main App Container -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-6 flex flex-col min-h-screen">
+
+        <!-- Optional Custom Teacher Announcement Banner -->
+        <div id="announcementBanner" class="hidden mb-4 px-4 py-2.5 rounded-2xl text-white font-semibold text-xs sm:text-sm flex items-center justify-between shadow-sm" style="background: linear-gradient(90deg, var(--primary-color), var(--machine-mid));">
+            <div class="flex items-center gap-2">
+                <span>📢</span>
+                <span id="announcementText">Welcome to class! Get ready for today's interactive activity.</span>
+            </div>
+            <button id="hideBannerBtn" title="Dismiss for this session" class="text-white/80 hover:text-white text-xs font-bold px-2 py-0.5 rounded-lg bg-black/15">✕</button>
+        </div>
+        
+        <!-- Top Navigation & Classroom Controls -->
+        <header class="theme-surface backdrop-blur-md border rounded-2xl px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3 mb-6">
+            <!-- Brand & Active Class Selector -->
+            <div class="flex items-center gap-3">
+                <div id="brandLogoBadge" class="w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-md" style="background: linear-gradient(135deg, var(--primary-color), var(--machine-top));">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="9" />
+                        <path d="M3.6 12h16.8" />
+                        <circle cx="12" cy="12" r="2.5" fill="currentColor" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 id="siteTitleDisplay" class="font-display text-xl font-bold tracking-tight leading-none">ClassGacha</h1>
+                    <p id="siteSubtitleDisplay" class="text-xs theme-text-muted font-medium mt-0.5">Interactive Teaching Hub</p>
+                </div>
+
+                <div class="h-7 w-px bg-slate-300/60 mx-1 hidden sm:block"></div>
+
+                <!-- Class Period Dropdown -->
+                <div class="flex items-center gap-1.5">
+                    <select id="classSelector" class="bg-slate-100/90 hover:bg-slate-200/80 transition-colors text-slate-800 font-semibold text-sm rounded-xl px-3 py-2 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
+                        <!-- Populated via JS -->
+                    </select>
+                    <button id="openRosterModalBtn" title="Manage Classes & Students" class="p-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-600 transition-colors border border-indigo-200/60">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Center Navigation Tabs -->
+            <nav class="flex items-center bg-slate-100/90 p-1 rounded-xl border border-slate-200/70">
+                <button data-tab="picker" class="tab-btn active px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all bg-white text-indigo-600 shadow-sm flex items-center gap-1.5">
+                    <span>🎲</span> Capsule Picker
+                </button>
+                <button data-tab="groups" class="tab-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
+                    <span>👥</span> Group Maker
+                </button>
+                <button data-tab="roster" class="tab-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
+                    <span>📋</span> Roster & Stars (<span id="totalStudentsBadge">0</span>)
+                </button>
+            </nav>
+
+            <!-- Right Utility Controls (Customize, Sound, Fullscreen) -->
+            <div class="flex items-center gap-2">
+                <button id="openCustomizeBtn" title="Customize Theme & Machine" class="px-3 py-2 rounded-xl text-white font-bold text-xs sm:text-sm shadow-sm hover:opacity-95 transition-all active:scale-95 flex items-center gap-1.5 cursor-pointer" style="background-color: var(--primary-color);">
+                    <span>🎨</span> <span class="hidden sm:inline">Customize</span>
+                </button>
+                <button id="soundToggleBtn" title="Toggle Sound Effects" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors border border-slate-200">
+                    <!-- Sound On Icon -->
+                    <svg id="soundOnIcon" class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                    </svg>
+                    <!-- Sound Off Icon -->
+                    <svg id="soundOffIcon" class="w-5 h-5 text-slate-400 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+                    </svg>
+                </button>
+                <button id="fullscreenBtn" title="Toggle Smartboard Fullscreen" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors border border-slate-200">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- TAB 1: CAPSULE PICKER & TEACHING DASHBOARD -->
+        <main id="tab-picker" class="tab-content grid grid-cols-1 lg:grid-cols-12 gap-6 flex-1 items-start">
+            
+            <!-- Left Column: Interactive Gachapon Machine (7 Cols) -->
+            <section class="lg:col-span-7 flex flex-col items-center">
+                <!-- Machine Housing -->
+                <div class="theme-machine-body w-full max-w-lg rounded-[2.5rem] p-5 sm:p-6 shadow-2xl border-4 relative transition-all duration-300">
+                    
+                    <!-- Machine Top Header Plate -->
+                    <div class="theme-machine-panel backdrop-blur-sm rounded-2xl px-4 py-2.5 mb-4 flex items-center justify-between border border-white/20 text-white">
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full bg-amber-300 animate-pulse"></span>
+                            <span id="machineHeaderLabel" class="font-display font-semibold tracking-wide text-sm sm:text-base">CAPSULE DISPENSER</span>
+                        </div>
+                        <div class="text-xs sm:text-sm font-semibold bg-black/30 px-3 py-1 rounded-full border border-white/20">
+                            <span id="remainingCount" class="text-amber-300 font-bold">0</span> / <span id="totalPoolCount">0</span> Ready
+                        </div>
+                    </div>
+
+                    <!-- Glass Globe Container -->
+                    <div class="theme-globe-bg relative w-full aspect-[4/3] rounded-[2rem] overflow-hidden border-4 border-white/50 shadow-inner transition-all duration-300">
+                        <canvas id="gachaCanvas" class="w-full h-full block"></canvas>
+                        <!-- Glossy Dome Reflection -->
+                        <div class="absolute inset-0 gacha-dome-overlay rounded-[1.75rem]"></div>
+
+                        <!-- Live Suspense Candidate HUD Overlay -->
+                        <div id="suspenseHud" class="hidden absolute top-3 left-1/2 -translate-x-1/2 z-10 pointer-events-none px-4 py-1.5 rounded-full bg-slate-950/85 text-white border border-amber-300/70 shadow-lg flex items-center gap-2 whitespace-nowrap">
+                            <span id="suspenseBadgeIcon" class="text-sm">⚡</span>
+                            <span id="suspenseCandidateName" class="font-display font-bold text-sm sm:text-base tracking-wide text-amber-300">Scanning...</span>
+                        </div>
+                        
+                        <!-- Empty State Overlay -->
+                        <div id="emptyGlobeMessage" class="hidden absolute inset-0 bg-slate-900/60 backdrop-blur-sm flex flex-col items-center justify-center text-center p-6 text-white">
+                            <div class="text-4xl mb-2">🎉</div>
+                            <h3 class="font-display text-2xl font-bold mb-1">Everyone Had a Turn!</h3>
+                            <p class="text-sm text-slate-200 mb-4">All items in this round have been dispensed.</p>
+                            <button id="emptyResetBtn" class="px-5 py-2.5 bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold rounded-xl shadow-lg transition-transform active:scale-95">
+                                Refill Machine
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Machine Control Deck & Crank -->
+                    <div class="theme-machine-panel mt-5 grid grid-cols-12 gap-4 items-center p-4 rounded-3xl border border-white/20">
+                        
+                        <!-- Dispenser Chute (Left 5 Cols) -->
+                        <div class="col-span-5 flex flex-col items-center">
+                            <span class="text-[11px] uppercase tracking-wider font-bold text-white/80 mb-1.5">Dispenser Chute</span>
+                            <div id="chuteBox" class="w-full h-24 bg-black/45 rounded-2xl border-2 border-black/40 shadow-inner flex items-center justify-center relative overflow-hidden">
+                                <div class="w-16 h-2 bg-black/50 rounded-full absolute top-2"></div>
+                                <div id="dispensedMiniCapsule" class="hidden w-14 h-14 rounded-full shadow-lg border-2 border-white/60 flex items-center justify-center text-white font-display font-bold text-xs text-center px-1">
+                                    ?
+                                </div>
+                                <span id="chutePlaceholder" class="text-white/50 text-xs font-medium">Turn crank →</span>
+                            </div>
+                        </div>
+
+                        <!-- Turnable Crank & Spin Button (Right 7 Cols) -->
+                        <div class="col-span-7 flex flex-col items-center justify-center">
+                            <button id="spinBtn" class="group relative w-full py-4 px-4 bg-gradient-to-b from-amber-300 via-amber-400 to-amber-500 hover:from-amber-200 hover:to-amber-400 text-slate-900 rounded-2xl font-display font-bold text-lg sm:text-xl shadow-[0_6px_0_#b45309] active:shadow-[0_2px_0_#b45309] active:translate-y-1 transition-all flex items-center justify-center gap-3 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+                                <!-- Rotary Crank Dial SVG -->
+                                <div id="crankWheel" class="w-9 h-9 rounded-full bg-white border-2 border-amber-700 flex items-center justify-center shadow-sm">
+                                    <div class="w-6 h-1.5 bg-amber-600 rounded-full"></div>
+                                </div>
+                                <span>TURN CRANK!</span>
+                            </button>
+
+                            <div class="flex items-center gap-2 mt-3 w-full justify-center">
+                                <button id="shakeBtn" class="text-xs font-semibold text-white/90 hover:text-white bg-black/25 hover:bg-black/40 px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1">
+                                    <span>🫨</span> Mix
+                                </button>
+                                <button id="resetRoundBtn" class="text-xs font-semibold text-white/90 hover:text-white bg-black/25 hover:bg-black/40 px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1">
+                                    <span>🔄</span> Refill
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Column: Teaching Tools, Prompt, Timer & Picked History (5 Cols) -->
+            <section class="lg:col-span-5 flex flex-col gap-5">
+                
+                <!-- Picker Mode & Settings Card -->
+                <div class="theme-surface backdrop-blur-md rounded-2xl p-4 sm:p-5 border shadow-sm">
+                    <div class="flex items-center justify-between mb-3">
+                        <h2 class="font-display font-bold text-base flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full" style="background-color: var(--primary-color);"></span> Picker Mode
+                        </h2>
+                        <span id="modeBadge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">Fair Turns (No Repeats)</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100/90 rounded-xl border border-slate-200/70 mb-3">
+                        <button id="modeEliminateBtn" class="py-2 px-3 rounded-lg text-xs sm:text-sm font-bold transition-all bg-white text-indigo-600 shadow-sm">
+                            ✨ Remove After Pick
+                        </button>
+                        <button id="modeKeepBtn" class="py-2 px-3 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-600 hover:text-slate-900">
+                            ♾️ Keep in Machine
+                        </button>
+                    </div>
+
+                    <!-- Thrill Level Selector -->
+                    <div class="pt-2.5 border-t border-slate-200/60">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="text-xs font-bold theme-text-muted">🔥 Pick Thrill Mode</span>
+                            <span id="thrillModeDesc" class="text-[11px] font-semibold text-amber-600">Spotlight scan + suspense</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-1.5 bg-slate-100/90 p-1 rounded-xl border border-slate-200/70">
+                            <button data-thrill="classic" class="thrill-btn py-1.5 px-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all">
+                                🎯 Classic
+                            </button>
+                            <button data-thrill="suspense" class="thrill-btn py-1.5 px-2 rounded-lg text-xs font-bold bg-amber-400 text-slate-950 shadow-xs transition-all">
+                                ⚡ Suspense
+                            </button>
+                            <button data-thrill="jackpot" class="thrill-btn py-1.5 px-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all">
+                                👑 Jackpot
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Active Question / Icebreaker Prompt & Response Timer Card -->
+                <div class="theme-surface backdrop-blur-md rounded-2xl p-4 sm:p-5 border shadow-sm">
+                    <div class="flex items-center justify-between gap-2 mb-2.5">
+                        <h2 class="font-display font-bold text-base flex items-center gap-2">
+                            <span>💬</span> Discussion Prompt
+                        </h2>
+                        <div class="flex items-center gap-1.5">
+                            <select id="promptTemplateSelect" class="text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg px-2 py-1 border border-slate-200 focus:outline-none">
+                                <option value="">Quick Templates...</option>
+                            </select>
+                            <button id="randomPromptBtn" type="button" class="text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-600 px-2.5 py-1 rounded-lg border border-indigo-200/70 transition-colors">
+                                🎲 Random
+                            </button>
+                        </div>
+                    </div>
+                    <textarea id="questionPromptInput" rows="2" class="w-full bg-slate-50 text-slate-800 border border-slate-200 rounded-xl p-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 mb-4" placeholder="Type a question or prompt for the picked student...">Share one key takeaway from today's lesson!</textarea>
+
+                    <!-- Classroom Response Timer -->
+                    <div class="bg-slate-900 text-white rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <span class="text-[10px] uppercase tracking-wider font-bold text-slate-400 block">Response Timer</span>
+                            <span id="timerDisplay" class="font-display text-2xl font-bold text-amber-300 tabular-nums">01:00</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" data-time="30" class="preset-time-btn px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-bold">30s</button>
+                            <button type="button" data-time="60" class="preset-time-btn px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-bold">1m</button>
+                            <button type="button" data-time="180" class="preset-time-btn px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-bold">3m</button>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button id="timerStartPauseBtn" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition-colors">Start</button>
+                            <button id="timerResetBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs transition-colors">Reset</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Picked History List -->
+                <div class="theme-surface backdrop-blur-md rounded-2xl p-4 sm:p-5 border shadow-sm flex-1">
+                    <div class="flex items-center justify-between mb-3">
+                        <h2 class="font-display font-bold text-base flex items-center gap-2">
+                            <span>🏆</span> Picked This Session (<span id="pickedHistoryCount">0</span>)
+                        </h2>
+                        <button id="clearHistoryBtn" class="text-xs font-semibold text-slate-400 hover:text-rose-600 transition-colors">
+                            Clear Log
+                        </button>
+                    </div>
+                    <div id="pickedHistoryList" class="flex flex-wrap gap-2 max-h-36 overflow-y-auto pr-1">
+                        <p class="text-xs text-slate-400 italic">No students picked yet. Turn the crank to begin!</p>
+                    </div>
+                </div>
+
+            </section>
+        </main>
+
+        <!-- TAB 2: INSTANT GROUP MAKER -->
+        <main id="tab-groups" class="tab-content hidden flex-1">
+            <div class="theme-surface backdrop-blur-md rounded-3xl p-5 sm:p-8 border shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-slate-200/70">
+                    <div>
+                        <h2 class="font-display text-2xl font-bold">Random Team & Group Generator</h2>
+                        <p class="text-sm theme-text-muted">Automatically balances students from <span id="groupClassName" class="font-semibold text-indigo-600">Current Class</span> into randomized groups.</p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-3">
+                        <div class="flex items-center gap-2 bg-slate-100 p-1.5 rounded-xl border border-slate-200">
+                            <select id="groupByType" class="bg-white text-sm font-semibold text-slate-700 rounded-lg px-3 py-1.5 border border-slate-200 focus:outline-none">
+                                <option value="count">Number of Groups</option>
+                                <option value="size">Students per Group</option>
+                            </select>
+                            <input id="groupNumberInput" type="number" min="2" max="20" value="4" class="w-16 text-center bg-white text-sm font-bold text-indigo-600 rounded-lg px-2 py-1.5 border border-slate-200 focus:outline-none">
+                        </div>
+
+                        <button id="generateGroupsBtn" class="px-5 py-2.5 text-white font-display font-bold rounded-xl shadow-md hover:shadow-lg transition-all active:scale-95 flex items-center gap-2" style="background-color: var(--primary-color);">
+                            <span>⚡</span> Shuffle & Create Groups
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Generated Groups Grid -->
+                <div id="groupsOutputGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
+                    <!-- Populated via JS -->
+                </div>
+            </div>
+        </main>
+
+        <!-- TAB 3: ROSTER, STARS & CLASS MANAGER -->
+        <main id="tab-roster" class="tab-content hidden flex-1">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                
+                <!-- Left: Class Lists Manager (4 Cols) -->
+                <div class="lg:col-span-4 theme-surface backdrop-blur-md rounded-3xl p-5 sm:p-6 border shadow-sm h-fit">
+                    <h2 class="font-display text-xl font-bold mb-1">Your Classes</h2>
+                    <p class="text-xs theme-text-muted mb-4">Saved automatically in your browser.</p>
+
+                    <div id="classListCards" class="space-y-2.5 mb-5">
+                        <!-- Class cards populated via JS -->
+                    </div>
+
+                    <div class="pt-4 border-t border-slate-200/70">
+                        <label class="block text-xs font-bold uppercase tracking-wider theme-text-muted mb-2">Create New Class</label>
+                        <div class="flex gap-2">
+                            <input id="newClassNameInput" type="text" placeholder="e.g. Period 3 Science" class="flex-1 bg-slate-50 text-slate-900 border border-slate-200 rounded-xl px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <button id="addNewClassBtn" class="px-4 py-2 text-white font-bold text-sm rounded-xl transition-colors" style="background-color: var(--primary-color);">
+                                Add
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Middle/Right: Student Names Editor & Star Leaderboard (8 Cols) -->
+                <div class="lg:col-span-8 flex flex-col gap-6">
+                    <!-- Bulk Roster Editor -->
+                    <div class="theme-surface backdrop-blur-md rounded-3xl p-5 sm:p-6 border shadow-sm">
+                        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                            <div>
+                                <h2 class="font-display text-xl font-bold">
+                                    Editing: <span id="editingClassNameTitle" class="text-indigo-600">Class</span>
+                                </h2>
+                                <p class="text-xs theme-text-muted">Enter one student name per line, or paste directly from a spreadsheet.</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button id="sortAlphabeticalBtn" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors">
+                                    A–Z Sort
+                                </button>
+                                <button id="saveRosterBtn" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold shadow-sm transition-all active:scale-95">
+                                    ✓ Save & Load into Machine
+                                </button>
+                            </div>
+                        </div>
+
+                        <textarea id="rosterTextarea" rows="8" class="w-full bg-slate-50 border border-slate-200 rounded-2xl p-4 font-medium text-slate-800 text-sm sm:text-base leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all" placeholder="Enter student names, one per line..."></textarea>
+
+                        <div class="flex items-center justify-between mt-3 text-xs theme-text-muted">
+                            <span>Total lines: <strong id="lineCountPreview">0</strong> students</span>
+                            <span id="saveToast" class="text-emerald-600 font-bold opacity-0 transition-opacity">✓ Roster updated & saved!</span>
+                        </div>
+                    </div>
+
+                    <!-- Student Star / Points Tracker -->
+                    <div id="starTrackerCard" class="theme-surface backdrop-blur-md rounded-3xl p-5 sm:p-6 border shadow-sm">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                            <div>
+                                <h3 class="font-display text-lg font-bold flex items-center gap-2">
+                                    <span>⭐</span> Student Participation Stars
+                                </h3>
+                                <p class="text-xs theme-text-muted">Award stars when students answer questions or track participation points.</p>
+                            </div>
+                            <button id="resetStarsBtn" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition-colors">
+                                Reset All Stars
+                            </button>
+                        </div>
+                        <div id="starTrackerGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 max-h-64 overflow-y-auto pr-1">
+                            <!-- Populated via JS -->
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- WINNER CAPSULE REVEAL MODAL -->
+    <div id="winnerModal" class="hidden fixed inset-0 z-40 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-[2.25rem] max-w-md w-full p-6 sm:p-8 text-center shadow-2xl border-4 border-amber-300 relative animate-pop-reveal">
+            
+            <!-- Capsule Top Badge -->
+            <div id="winnerCapsuleIcon" class="w-20 h-20 mx-auto -mt-14 mb-4 rounded-full bg-gradient-to-br from-amber-300 to-orange-500 border-4 border-white shadow-xl flex items-center justify-center text-3xl">
+                🌟
+            </div>
+
+            <div id="jackpotBonusBadge" class="hidden mb-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 text-slate-950 font-extrabold text-xs uppercase tracking-wider shadow-sm">
+                👑 Golden Jackpot Pick! +1 Bonus Star
+            </div>
+
+            <p id="winnerAnnouncementLabel" class="text-xs font-extrabold uppercase tracking-widest text-indigo-500 mb-1">Your Turn to Shine!</p>
+            <h2 id="winnerNameDisplay" class="font-display text-4xl sm:text-5xl font-bold text-slate-900 break-words mb-2">
+                Alex Johnson
+            </h2>
+
+            <!-- Quick Star Award Bar inside Winner Modal -->
+            <div id="modalStarBar" class="inline-flex items-center gap-2 bg-amber-50 border border-amber-200 px-3.5 py-1.5 rounded-full mb-4">
+                <span class="text-xs font-bold text-amber-800">Stars: <strong id="modalStudentStars">0</strong> ⭐</span>
+                <button id="modalAwardStarBtn" class="px-2.5 py-0.5 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold text-xs shadow-sm transition-transform active:scale-95">
+                    +1 Star
+                </button>
+            </div>
+
+            <!-- Active Prompt Reminder inside Modal -->
+            <div id="modalPromptBox" class="bg-indigo-50/80 border border-indigo-100 rounded-2xl p-3.5 mb-6 text-left">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-500 block mb-0.5">Current Prompt</span>
+                <p id="modalPromptText" class="text-sm font-semibold text-slate-700"></p>
+            </div>
+
+            <!-- Modal Action Buttons -->
+            <div class="grid grid-cols-2 gap-3">
+                <button id="returnStudentBtn" class="py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition-colors">
+                    ↩ Absent / Skip
+                </button>
+                <button id="closeWinnerModalBtn" class="py-3 px-4 rounded-xl text-white font-display font-bold text-base shadow-md transition-all active:scale-95" style="background-color: var(--primary-color);">
+                    Awesome! ✓
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CUSTOMIZE THEME & MACHINE SLIDE-OVER DRAWER -->
+    <div id="customizeDrawerBackdrop" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex justify-end opacity-0">
+        <div id="customizeDrawerPanel" class="bg-white text-slate-800 w-full max-w-md h-full shadow-2xl flex flex-col translate-x-full">
+            
+            <!-- Drawer Header -->
+            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                <div class="flex items-center gap-2.5">
+                    <span class="text-2xl">🎨</span>
+                    <div>
+                        <h2 class="font-display text-lg font-bold text-slate-900 leading-tight">Customize Classroom Hub</h2>
+                        <p class="text-xs text-slate-500">Personalize theme, tokens, prompts & backups</p>
+                    </div>
+                </div>
+                <button id="closeCustomizeBtn" class="p-2 rounded-xl hover:bg-slate-200 text-slate-500 hover:text-slate-800 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Drawer Scrollable Body -->
+            <div class="flex-1 overflow-y-auto p-6 space-y-6">
+                
+                <!-- 1. Visual Theme Presets & Custom Colors -->
+                <section>
+                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-indigo-600 mb-3">1. Visual Theme & Colors</h3>
+                    <div class="grid grid-cols-2 gap-2 mb-4" id="themePresetGrid">
+                        <button data-theme="pastel" class="theme-preset-btn p-2.5 rounded-xl border-2 border-slate-200 hover:border-indigo-400 text-left transition-all flex items-center gap-2">
+                            <span class="w-5 h-5 rounded-full bg-gradient-to-tr from-indigo-400 to-amber-200 shrink-0 border border-white shadow-xs"></span>
+                            <span class="text-xs font-bold text-slate-700">Pastel Classroom</span>
+                        </button>
+                        <button data-theme="chalkboard" class="theme-preset-btn p-2.5 rounded-xl border-2 border-slate-200 hover:border-indigo-400 text-left transition-all flex items-center gap-2">
+                            <span class="w-5 h-5 rounded-full bg-gradient-to-tr from-emerald-900 to-slate-800 shrink-0 border border-white shadow-xs"></span>
+                            <span class="text-xs font-bold text-slate-700">Chalkboard Dark</span>
+                        </button>
+                        <button data-theme="filipino" class="theme-preset-btn p-2.5 rounded-xl border-2 border-slate-200 hover:border-indigo-400 text-left transition-all flex items-center gap-2">
+                            <span class="w-5 h-5 rounded-full bg-gradient-to-tr from-blue-600 via-rose-500 to-amber-400 shrink-0 border border-white shadow-xs"></span>
+                            <span class="text-xs font-bold text-slate-700">Filipino Sun & Sky</span>
+                        </button>
+                        <button data-theme="galaxy" class="theme-preset-btn p-2.5 rounded-xl border-2 border-slate-200 hover:border-indigo-400 text-left transition-all flex items-center gap-2">
+                            <span class="w-5 h-5 rounded-full bg-gradient-to-tr from-purple-950 via-indigo-700 to-fuchsia-500 shrink-0 border border-white shadow-xs"></span>
+                            <span class="text-xs font-bold text-slate-700">Cosmic Galaxy</span>
+                        </button>
+                        <button data-theme="minimal" class="theme-preset-btn col-span-2 p-2.5 rounded-xl border-2 border-slate-200 hover:border-indigo-400 text-left transition-all flex items-center gap-2">
+                            <span class="w-5 h-5 rounded-full bg-gradient-to-tr from-slate-200 to-slate-500 shrink-0 border border-white shadow-xs"></span>
+                            <span class="text-xs font-bold text-slate-700">Minimalist Clean</span>
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3 bg-slate-50 p-3 rounded-2xl border border-slate-200">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 mb-1">Primary Accent</label>
+                            <div class="flex items-center gap-2">
+                                <input id="customPrimaryColor" type="color" value="#4f46e5" class="w-8 h-8 rounded-lg cursor-pointer border-0 bg-transparent">
+                                <span id="customPrimaryHex" class="text-xs font-mono text-slate-600">#4F46E5</span>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 mb-1">Machine Shell Color</label>
+                            <div class="flex items-center gap-2">
+                                <input id="customMachineColor" type="color" value="#e11d48" class="w-8 h-8 rounded-lg cursor-pointer border-0 bg-transparent">
+                                <span id="customMachineHex" class="text-xs font-mono text-slate-600">#E11D48</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 2. Classroom Identity & Banner -->
+                <section class="pt-4 border-t border-slate-200">
+                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-indigo-600 mb-3">2. Classroom Branding & Banner</h3>
+                    <div class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Website Title</label>
+                            <input id="customTitleInput" type="text" placeholder="ClassGacha" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Teacher Name / Subtitle</label>
+                            <input id="customSubtitleInput" type="text" placeholder="Interactive Teaching Hub" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="text-xs font-bold text-slate-700">Announcement Banner</label>
+                                <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 cursor-pointer">
+                                    <input id="toggleBannerCheckbox" type="checkbox" class="rounded text-indigo-600 focus:ring-indigo-500">
+                                    Show
+                                </label>
+                            </div>
+                            <input id="customBannerInput" type="text" placeholder="e.g. Quiz on Friday! Review Chapters 1-3." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 3. Token Style, Sound & Effects -->
+                <section class="pt-4 border-t border-slate-200">
+                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-indigo-600 mb-3">3. Capsule Style & Effects</h3>
+                    <div class="mb-3">
+                        <label class="block text-xs font-bold text-slate-700 mb-1.5">Token Visual Style</label>
+                        <div class="grid grid-cols-2 gap-2" id="capsuleStyleGrid">
+                            <button data-style="gachapon" class="capsule-style-btn p-2.5 rounded-xl border-2 border-indigo-500 bg-indigo-50 text-xs font-bold text-indigo-900 flex items-center gap-2">
+                                <span>💊</span> Gachapon Capsule
+                            </button>
+                            <button data-style="star" class="capsule-style-btn p-2.5 rounded-xl border-2 border-slate-200 text-xs font-bold text-slate-700 flex items-center gap-2">
+                                <span>⭐</span> Star Orbs
+                            </button>
+                            <button data-style="book" class="capsule-style-btn p-2.5 rounded-xl border-2 border-slate-200 text-xs font-bold text-slate-700 flex items-center gap-2">
+                                <span>📖</span> Book Tokens
+                            </button>
+                            <button data-style="bubble" class="capsule-style-btn p-2.5 rounded-xl border-2 border-slate-200 text-xs font-bold text-slate-700 flex items-center gap-2">
+                                <span>🫧</span> Floating Bubbles
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between bg-slate-50 p-3 rounded-xl border border-slate-200">
+                        <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+                            <input id="toggleSoundCheckbox" type="checkbox" checked class="rounded text-indigo-600 focus:ring-indigo-500">
+                            🔊 Sound Effects
+                        </label>
+                        <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+                            <input id="toggleConfettiCheckbox" type="checkbox" checked class="rounded text-indigo-600 focus:ring-indigo-500">
+                            🎊 Confetti Celebration
+                        </label>
+                    </div>
+                </section>
+
+                <!-- 4. Winner Message, Rewards & Quick Prompts -->
+                <section class="pt-4 border-t border-slate-200">
+                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-indigo-600 mb-3">4. Winner Reveal & Teaching Prompts</h3>
+                    <div class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Winner Announcement Headline</label>
+                            <div class="flex gap-1.5 mb-1.5 flex-wrap">
+                                <button type="button" class="winner-preset-chip text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 hover:bg-indigo-100 text-slate-700">Your Turn to Shine!</button>
+                                <button type="button" class="winner-preset-chip text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 hover:bg-indigo-100 text-slate-700">Reading Star!</button>
+                                <button type="button" class="winner-preset-chip text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 hover:bg-indigo-100 text-slate-700">Recitation Hero!</button>
+                            </div>
+                            <input id="customWinnerTitleInput" type="text" placeholder="Your Turn to Shine!" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+
+                        <div class="flex items-center justify-between bg-amber-50/70 p-3 rounded-xl border border-amber-200/80">
+                            <div>
+                                <div class="text-xs font-bold text-amber-900">Student Star Rewards Tracker</div>
+                                <div class="text-[11px] text-amber-700">Show "+1 Star" button on winner reveal</div>
+                            </div>
+                            <input id="toggleStarsCheckbox" type="checkbox" checked class="w-4 h-4 rounded text-amber-500 focus:ring-amber-500 cursor-pointer">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Custom Prompt Templates (1 per line)</label>
+                            <textarea id="customPromptsTextarea" rows="4" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Enter quick prompts, one per line..."></textarea>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 5. Backup & Transfer (Export / Import JSON) -->
+                <section class="pt-4 border-t border-slate-200">
+                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-indigo-600 mb-2">5. Backup & Transfer Settings</h3>
+                    <p class="text-xs text-slate-500 mb-3">Export all your rosters, stars, and custom theme settings as a single JSON file to move between school computers or GitHub Pages.</p>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button id="exportBackupBtn" class="py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors">
+                            <span>⬇️</span> Export JSON
+                        </button>
+                        <label class="py-2.5 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
+                            <span>⬆️</span> Import JSON
+                            <input id="importBackupInput" type="file" accept=".json" class="hidden">
+                        </label>
+                    </div>
+                    <p id="backupStatusMsg" class="text-xs font-semibold text-emerald-600 mt-2 hidden"></p>
+                </section>
+
+            </div>
+
+            <!-- Drawer Footer -->
+            <div class="px-6 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-between">
+                <button id="resetCustomDefaultsBtn" class="text-xs font-bold text-slate-500 hover:text-rose-600 transition-colors">
+                    Reset Defaults
+                </button>
+                <button id="doneCustomizeBtn" class="px-5 py-2 rounded-xl text-white font-bold text-sm shadow-sm transition-transform active:scale-95" style="background-color: var(--primary-color);">
+                    Done
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT APPLICATION LOGIC -->
+    <script>
+        /**
+         * ============================================================================
+         * 1. WEB AUDIO SYNTHESIZER (Zero external audio files required)
+         * ============================================================================
+         */
+        class ClassroomSoundEngine {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            playCrankTick(pitchOffset = 0) {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(220 + pitchOffset, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(90, this.ctx.currentTime + 0.06);
+
+                gain.gain.setValueAtTime(0.18, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.06);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.065);
+            }
+
+            playChuteClunk() {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(160, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(65, this.ctx.currentTime + 0.16);
+
+                gain.gain.setValueAtTime(0.28, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.17);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.18);
+            }
+
+            playCelebrationFanfare() {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+                notes.forEach((freq, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    const start = this.ctx.currentTime + idx * 0.08;
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, start);
+
+                    gain.gain.setValueAtTime(0.16, start);
+                    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.35);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(start);
+                    osc.stop(start + 0.36);
+                });
+            }
+
+            playTimerAlarm() {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+
+                [880, 880, 1174.66].forEach((freq, i) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    const start = this.ctx.currentTime + i * 0.18;
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, start);
+
+                    gain.gain.setValueAtTime(0.22, start);
+                    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.15);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(start);
+                    osc.stop(start + 0.16);
+                });
+            }
+
+            playSuspenseScan(step = 0) {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                const freq = Math.min(920, 280 + step * 36);
+                osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(freq * 1.15, this.ctx.currentTime + 0.05);
+
+                gain.gain.setValueAtTime(0.08, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.055);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.06);
+            }
+
+            playJackpotChime() {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const chord = [587.33, 739.99, 880, 1174.66, 1479.98];
+                chord.forEach((freq, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    const start = this.ctx.currentTime + idx * 0.065;
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, start);
+
+                    gain.gain.setValueAtTime(0.18, start);
+                    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.42);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(start);
+                    osc.stop(start + 0.44);
+                });
+            }
+        }
+
+        const sfx = new ClassroomSoundEngine();
+
+        /**
+         * ============================================================================
+         * 2. APPLICATION STATE, DEFAULTS & CUSTOMIZATION PRESETS
+         * ============================================================================
+         */
+        const DEFAULT_CLASSES = {
+            "Period 1 — Homeroom": [
+                "Maya Lin", "Liam Carter", "Sofia Rodriguez", "Noah Patel",
+                "Chloe Kim", "Ethan Brooks", "Amara Okafor", "Lucas Silva",
+                "Zoe Bennett", "Mateo Cruz", "Hannah Abbott", "Caleb Wright",
+                "Isabella Rossi", "Owen Gallagher", "Aaliyah Hassan", "Julian Park"
+            ],
+            "Period 2 — Science Lab": [
+                "Aria Montgomery", "Leo Vance", "Nadia Kowalski", "Tariq Al-Mansoor",
+                "Clara Morales", "Samir Desai", "Ruby Takahashi", "Gabriel Santos",
+                "Elena Petrova", "Marcus Sterling"
+            ]
+        };
+
+        const ICEBREAKER_PROMPTS = [
+            "Share one key takeaway from today's lesson!",
+            "Explain this concept as if teaching a 5th grader.",
+            "What is one real-world example of what we are studying?",
+            "Summarize the previous classmate's point in your own words.",
+            "What is one question you still have about this topic?",
+            "Give a shout-out to a classmate who helped you recently!",
+            "What was the most surprising thing you learned this week?"
+        ];
+
+        const THEME_PRESETS = {
+            pastel: {
+                bgGradient: 'radial-gradient(circle at top left, #eef2ff 0%, #f8fafc 45%, #fef3c7 100%)',
+                surfaceBg: 'rgba(255, 255, 255, 0.88)',
+                surfaceBorder: 'rgba(226, 232, 240, 0.85)',
+                textPrimary: '#0f172a',
+                textSecondary: '#475569',
+                primaryColor: '#4f46e5',
+                machineColor: '#e11d48',
+                globeBg: 'linear-gradient(180deg, #e0f2fe 0%, #ffffff 55%, #e0e7ff 100%)'
+            },
+            chalkboard: {
+                bgGradient: 'radial-gradient(circle at top left, #1e293b 0%, #0f172a 60%, #064e3b 100%)',
+                surfaceBg: 'rgba(30, 41, 59, 0.88)',
+                surfaceBorder: 'rgba(71, 85, 105, 0.7)',
+                textPrimary: '#f8fafc',
+                textSecondary: '#cbd5e1',
+                primaryColor: '#10b981',
+                machineColor: '#059669',
+                globeBg: 'linear-gradient(180deg, #1e293b 0%, #0f172a 70%, #064e3b 100%)'
+            },
+            filipino: {
+                bgGradient: 'radial-gradient(circle at top left, #dbeafe 0%, #fef9c3 50%, #ffe4e6 100%)',
+                surfaceBg: 'rgba(255, 255, 255, 0.90)',
+                surfaceBorder: 'rgba(191, 219, 254, 0.9)',
+                textPrimary: '#1e3a8a',
+                textSecondary: '#334155',
+                primaryColor: '#1d4ed8',
+                machineColor: '#dc2626',
+                globeBg: 'linear-gradient(180deg, #bae6fd 0%, #fefce8 65%, #fecdd3 100%)'
+            },
+            galaxy: {
+                bgGradient: 'radial-gradient(circle at top left, #311042 0%, #1e1b4b 50%, #090d16 100%)',
+                surfaceBg: 'rgba(30, 27, 75, 0.85)',
+                surfaceBorder: 'rgba(129, 140, 248, 0.35)',
+                textPrimary: '#f5f3ff',
+                textSecondary: '#c7d2fe',
+                primaryColor: '#8b5cf6',
+                machineColor: '#7c3aed',
+                globeBg: 'linear-gradient(180deg, #312e81 0%, #1e1b4b 60%, #4c1d95 100%)'
+            },
+            minimal: {
+                bgGradient: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)',
+                surfaceBg: 'rgba(255, 255, 255, 0.96)',
+                surfaceBorder: 'rgba(203, 213, 225, 0.8)',
+                textPrimary: '#18181b',
+                textSecondary: '#52525b',
+                primaryColor: '#27272a',
+                machineColor: '#3f3f46',
+                globeBg: 'linear-gradient(180deg, #f4f4f5 0%, #ffffff 100%)'
+            }
+        };
+
+        const DEFAULT_SETTINGS = {
+            theme: 'pastel',
+            primaryColor: '#4f46e5',
+            machineColor: '#e11d48',
+            siteTitle: 'ClassGacha',
+            siteSubtitle: 'Interactive Teaching Hub',
+            bannerEnabled: false,
+            bannerText: 'Welcome to class! Get ready for today\'s interactive activity.',
+            capsuleStyle: 'gachapon',
+            soundEnabled: true,
+            confettiEnabled: true,
+            winnerTitle: 'Your Turn to Shine!',
+            starsEnabled: true,
+            promptTemplates: [...ICEBREAKER_PROMPTS]
+        };
+
+        const CAPSULE_PALETTE = [
+            { top: '#ef4444', text: '#991b1b' }, // Red
+            { top: '#3b82f6', text: '#1e40af' }, // Blue
+            { top: '#10b981', text: '#065f46' }, // Emerald
+            { top: '#f59e0b', text: '#92400e' }, // Amber
+            { top: '#8b5cf6', text: '#5b21b6' }, // Violet
+            { top: '#ec4899', text: '#9d174d' }, // Pink
+            { top: '#06b6d4', text: '#155e75' }, // Cyan
+            { top: '#f97316', text: '#9a3412' }  // Orange
+        ];
+
+        let state = {
+            classes: JSON.parse(localStorage.getItem('classGacha_rosters')) || DEFAULT_CLASSES,
+            activeClass: localStorage.getItem('classGacha_activeClass') || "Period 1 — Homeroom",
+            stars: JSON.parse(localStorage.getItem('classGacha_stars')) || {},
+            settings: { ...DEFAULT_SETTINGS, ...(JSON.parse(localStorage.getItem('classGacha_settings')) || {}) },
+            eliminateMode: true,
+            thrillMode: localStorage.getItem('classGacha_thrillMode') || 'suspense',
+            spotlightIndex: -1,
+            spotlightLocked: false,
+            remainingStudents: [],
+            pickedHistory: [],
+            isSpinning: false,
+            lastPickedStudent: null,
+            lastWasJackpot: false
+        };
+
+        if (!state.classes[state.activeClass]) {
+            state.activeClass = Object.keys(state.classes)[0];
+        }
+
+        function saveStateToStorage() {
+            localStorage.setItem('classGacha_rosters', JSON.stringify(state.classes));
+            localStorage.setItem('classGacha_activeClass', state.activeClass);
+            localStorage.setItem('classGacha_stars', JSON.stringify(state.stars));
+            localStorage.setItem('classGacha_settings', JSON.stringify(state.settings));
+        }
+
+        function adjustHexBrightness(hex, amount) {
+            let col = hex.replace(/^#/, '');
+            if (col.length === 3) col = col.split('').map(c => c + c).join('');
+            const num = parseInt(col, 16);
+            const r = Math.min(255, Math.max(0, (num >> 16) + amount));
+            const g = Math.min(255, Math.max(0, ((num >> 8) & 0x00FF) + amount));
+            const b = Math.min(255, Math.max(0, (num & 0x0000FF) + amount));
+            return `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1)}`;
+        }
+
+        function applyCustomSettings() {
+            const s = state.settings;
+            const preset = THEME_PRESETS[s.theme] || THEME_PRESETS.pastel;
+            const root = document.documentElement;
+
+            root.style.setProperty('--bg-gradient', preset.bgGradient);
+            root.style.setProperty('--surface-bg', preset.surfaceBg);
+            root.style.setProperty('--surface-border', preset.surfaceBorder);
+            root.style.setProperty('--text-primary', preset.textPrimary);
+            root.style.setProperty('--text-secondary', preset.textSecondary);
+            root.style.setProperty('--primary-color', s.primaryColor);
+            root.style.setProperty('--globe-bg', preset.globeBg);
+
+            root.style.setProperty('--machine-top', adjustHexBrightness(s.machineColor, 20));
+            root.style.setProperty('--machine-mid', s.machineColor);
+            root.style.setProperty('--machine-bot', adjustHexBrightness(s.machineColor, -28));
+            root.style.setProperty('--machine-trim', adjustHexBrightness(s.machineColor, -55));
+
+            document.getElementById('siteTitleDisplay').textContent = s.siteTitle || 'ClassGacha';
+            document.getElementById('siteSubtitleDisplay').textContent = s.siteSubtitle || 'Interactive Teaching Hub';
+            document.title = `${s.siteTitle || 'ClassGacha'} — ${s.siteSubtitle || 'Interactive Teaching Hub'}`;
+
+            const bannerEl = document.getElementById('announcementBanner');
+            if (s.bannerEnabled && s.bannerText.trim()) {
+                document.getElementById('announcementText').textContent = s.bannerText;
+                bannerEl.classList.remove('hidden');
+            } else {
+                bannerEl.classList.add('hidden');
+            }
+
+            const styleLabels = {
+                gachapon: 'CAPSULE DISPENSER',
+                star: 'STAR ORB DISPENSER',
+                book: 'STORY TOKEN DISPENSER',
+                bubble: 'BUBBLE POPPER'
+            };
+            document.getElementById('machineHeaderLabel').textContent = styleLabels[s.capsuleStyle] || 'CAPSULE DISPENSER';
+
+            sfx.muted = !s.soundEnabled;
+            document.getElementById('soundOnIcon').classList.toggle('hidden', sfx.muted);
+            document.getElementById('soundOffIcon').classList.toggle('hidden', !sfx.muted);
+
+            document.getElementById('winnerAnnouncementLabel').textContent = s.winnerTitle || 'Your Turn to Shine!';
+            document.getElementById('modalStarBar').classList.toggle('hidden', !s.starsEnabled);
+            document.getElementById('starTrackerCard').classList.toggle('hidden', !s.starsEnabled);
+
+            const promptSelect = document.getElementById('promptTemplateSelect');
+            if (promptSelect) {
+                const templates = (s.promptTemplates && s.promptTemplates.length > 0) ? s.promptTemplates : ICEBREAKER_PROMPTS;
+                promptSelect.innerHTML = `<option value="">Quick Templates...</option>` + templates.map((t, idx) =>
+                    `<option value="${idx}">${t.length > 36 ? t.slice(0, 36) + '...' : t}</option>`
+                ).join('');
+            }
+
+            syncDrawerInputsWithState();
+        }
+
+        function syncDrawerInputsWithState() {
+            const s = state.settings;
+            document.getElementById('customPrimaryColor').value = s.primaryColor;
+            document.getElementById('customPrimaryHex').textContent = s.primaryColor.toUpperCase();
+            document.getElementById('customMachineColor').value = s.machineColor;
+            document.getElementById('customMachineHex').textContent = s.machineColor.toUpperCase();
+            document.getElementById('customTitleInput').value = s.siteTitle;
+            document.getElementById('customSubtitleInput').value = s.siteSubtitle;
+            document.getElementById('toggleBannerCheckbox').checked = s.bannerEnabled;
+            document.getElementById('customBannerInput').value = s.bannerText;
+            document.getElementById('toggleSoundCheckbox').checked = s.soundEnabled;
+            document.getElementById('toggleConfettiCheckbox').checked = s.confettiEnabled;
+            document.getElementById('customWinnerTitleInput').value = s.winnerTitle;
+            document.getElementById('toggleStarsCheckbox').checked = s.starsEnabled;
+            document.getElementById('customPromptsTextarea').value = (s.promptTemplates || ICEBREAKER_PROMPTS).join('\n');
+
+            document.querySelectorAll('.theme-preset-btn').forEach(btn => {
+                const active = btn.dataset.theme === s.theme;
+                btn.classList.toggle('border-indigo-500', active);
+                btn.classList.toggle('bg-indigo-50/70', active);
+                btn.classList.toggle('border-slate-200', !active);
+            });
+
+            document.querySelectorAll('.capsule-style-btn').forEach(btn => {
+                const active = btn.dataset.style === s.capsuleStyle;
+                btn.classList.toggle('border-indigo-500', active);
+                btn.classList.toggle('bg-indigo-50', active);
+                btn.classList.toggle('text-indigo-900', active);
+                btn.classList.toggle('border-slate-200', !active);
+                btn.classList.toggle('text-slate-700', !active);
+            });
+        }
+
+        /**
+         * ============================================================================
+         * 3. PHYSICS-BASED GACHAPON CAPSULE SIMULATION (HTML5 Canvas)
+         * ============================================================================
+         */
+        const gachaCanvas = document.getElementById('gachaCanvas');
+        const gachaCtx = gachaCanvas.getContext('2d');
+        let capsules = [];
+        let canvasW = 400;
+        let canvasH = 300;
+
+        class CapsuleEntity {
+            constructor(name, index, total) {
+                this.name = name;
+                this.color = CAPSULE_PALETTE[index % CAPSULE_PALETTE.length];
+                this.radius = total > 24 ? 20 : (total > 14 ? 24 : 28);
+                this.x = Math.random() * (canvasW - this.radius * 2) + this.radius;
+                this.y = Math.random() * (canvasH * 0.55) + this.radius;
+                this.vx = (Math.random() - 0.5) * 4;
+                this.vy = (Math.random() - 0.5) * 2;
+                this.angle = (Math.random() - 0.5) * 0.8;
+                this.vAngle = (Math.random() - 0.5) * 0.04;
+            }
+
+            applyImpulse(strength = 14) {
+                this.vx += (Math.random() - 0.5) * strength * 1.6;
+                this.vy -= (Math.random() * 0.7 + 0.4) * strength;
+                this.vAngle = (Math.random() - 0.5) * 0.28;
+            }
+
+            update(gravity = 0.42, friction = 0.985) {
+                this.vy += gravity;
+                this.vx *= friction;
+                this.vy *= friction;
+                this.vAngle *= 0.96;
+
+                this.x += this.vx;
+                this.y += this.vy;
+                this.angle += this.vAngle;
+
+                // Wall collisions
+                if (this.x - this.radius < 6) {
+                    this.x = 6 + this.radius;
+                    this.vx *= -0.72;
+                } else if (this.x + this.radius > canvasW - 6) {
+                    this.x = canvasW - 6 - this.radius;
+                    this.vx *= -0.72;
+                }
+
+                // Floor & ceiling collisions
+                if (this.y + this.radius > canvasH - 6) {
+                    this.y = canvasH - 6 - this.radius;
+                    this.vy *= -0.58;
+                    this.vx *= 0.92;
+                } else if (this.y - this.radius < 6) {
+                    this.y = 6 + this.radius;
+                    this.vy *= -0.65;
+                }
+            }
+
+            draw(ctx) {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.angle);
+
+                const r = this.radius;
+                const style = state.settings.capsuleStyle || 'gachapon';
+                const isSpotlighted = state.spotlightIndex >= 0 && capsules[state.spotlightIndex] === this;
+
+                // Thrilling Spotlight Ring around active candidate capsule
+                if (isSpotlighted) {
+                    ctx.save();
+                    ctx.rotate(-this.angle);
+                    const pulseR = r + 7 + Math.sin(performance.now() * 0.025) * 3;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, pulseR, 0, Math.PI * 2);
+                    ctx.lineWidth = state.spotlightLocked ? 4 : 3;
+                    ctx.strokeStyle = state.spotlightLocked ? '#10b981' : '#fbbf24';
+                    ctx.setLineDash(state.spotlightLocked ? [] : [7, 5]);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
+                // Token Shadow
+                ctx.beginPath();
+                ctx.arc(2, 4, r, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.14)';
+                ctx.fill();
+
+                if (style === 'star') {
+                    ctx.beginPath();
+                    ctx.arc(0, 0, r, 0, Math.PI * 2);
+                    ctx.fillStyle = '#1e1b4b';
+                    ctx.fill();
+                    ctx.lineWidth = 2.5;
+                    ctx.strokeStyle = '#fbbf24';
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    for (let i = 0; i < 5; i++) {
+                        const outerAngle = (i * 4 * Math.PI) / 5 - Math.PI / 2;
+                        const innerAngle = outerAngle + (2 * Math.PI) / 10;
+                        ctx.lineTo(Math.cos(outerAngle) * (r * 0.85), Math.sin(outerAngle) * (r * 0.85));
+                        ctx.lineTo(Math.cos(innerAngle) * (r * 0.4), Math.sin(innerAngle) * (r * 0.4));
+                    }
+                    ctx.closePath();
+                    ctx.fillStyle = this.color.top;
+                    ctx.fill();
+                } else if (style === 'book') {
+                    ctx.beginPath();
+                    ctx.roundRect(-r * 0.85, -r * 0.72, r * 1.7, r * 1.44, 8);
+                    ctx.fillStyle = this.color.top;
+                    ctx.fill();
+                    ctx.lineWidth = 2.5;
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#fef3c7';
+                    ctx.fillRect(-r * 0.65, -r * 0.52, r * 1.3, r * 1.04);
+                    ctx.beginPath();
+                    ctx.moveTo(0, -r * 0.52);
+                    ctx.lineTo(0, r * 0.52);
+                    ctx.strokeStyle = 'rgba(15, 23, 42, 0.2)';
+                    ctx.lineWidth = 1.5;
+                    ctx.stroke();
+                } else if (style === 'bubble') {
+                    const grad = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
+                    grad.addColorStop(0, 'rgba(255, 255, 255, 0.85)');
+                    grad.addColorStop(0.55, this.color.top + '66');
+                    grad.addColorStop(1, this.color.top + 'cc');
+
+                    ctx.beginPath();
+                    ctx.arc(0, 0, r, 0, Math.PI * 2);
+                    ctx.fillStyle = grad;
+                    ctx.fill();
+                    ctx.lineWidth = 2;
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.ellipse(-r * 0.35, -r * 0.38, r * 0.26, r * 0.13, -0.5, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+                    ctx.fill();
+                } else {
+                    // Classic Two-Tone Gachapon Capsule
+                    ctx.beginPath();
+                    ctx.arc(0, 0, r, 0, Math.PI, false);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fill();
+
+                    ctx.beginPath();
+                    ctx.arc(0, 0, r, Math.PI, 0, false);
+                    ctx.fillStyle = this.color.top;
+                    ctx.fill();
+
+                    ctx.beginPath();
+                    ctx.moveTo(-r, 0);
+                    ctx.lineTo(r, 0);
+                    ctx.lineWidth = 2.5;
+                    ctx.strokeStyle = 'rgba(15, 23, 42, 0.15)';
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.arc(0, 0, r, 0, Math.PI * 2);
+                    ctx.lineWidth = 1.5;
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.ellipse(-r * 0.35, -r * 0.42, r * 0.28, r * 0.14, -0.5, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+                    ctx.fill();
+                }
+
+                // Student Name Label inside token
+                ctx.rotate(-this.angle * 0.35);
+                const firstName = this.name.split(' ')[0];
+                ctx.font = `700 ${Math.max(10, Math.floor(r * 0.42))}px "Plus Jakarta Sans", sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                
+                const textWidth = ctx.measureText(firstName).width;
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+                ctx.beginPath();
+                ctx.roundRect(-textWidth / 2 - 5, -7, textWidth + 10, 14, 6);
+                ctx.fill();
+
+                ctx.fillStyle = this.color.text;
+                ctx.fillText(firstName, 0, 0.5);
+
+                ctx.restore();
+            }
+        }
+
+        function resolveCapsuleCollisions() {
+            for (let i = 0; i < capsules.length; i++) {
+                for (let j = i + 1; j < capsules.length; j++) {
+                    const a = capsules[i];
+                    const b = capsules[j];
+                    const dx = b.x - a.x;
+                    const dy = b.y - a.y;
+                    const dist = Math.hypot(dx, dy);
+                    const minDist = a.radius + b.radius;
+
+                    if (dist < minDist && dist > 0.001) {
+                        const overlap = (minDist - dist) * 0.5;
+                        const nx = dx / dist;
+                        const ny = dy / dist;
+
+                        a.x -= nx * overlap;
+                        a.y -= ny * overlap;
+                        b.x += nx * overlap;
+                        b.y += ny * overlap;
+
+                        const kx = a.vx - b.vx;
+                        const ky = a.vy - b.vy;
+                        const p = (nx * kx + ny * ky) * 0.65;
+
+                        a.vx -= p * nx;
+                        a.vy -= p * ny;
+                        b.vx += p * nx;
+                        b.vy += p * ny;
+                    }
+                }
+            }
+        }
+
+        function resizeGachaCanvas() {
+            const rect = gachaCanvas.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvasW = rect.width || 400;
+            canvasH = rect.height || 300;
+            gachaCanvas.width = canvasW * dpr;
+            gachaCanvas.height = canvasH * dpr;
+            gachaCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        function rebuildCapsules() {
+            resizeGachaCanvas();
+            const total = state.remainingStudents.length;
+            capsules = state.remainingStudents.map((name, idx) => new CapsuleEntity(name, idx, total));
+            updateMachineCounters();
+        }
+
+        function shakeAllCapsules(power = 15) {
+            capsules.forEach(c => c.applyImpulse(power));
+        }
+
+        function animateGachaLoop() {
+            gachaCtx.clearRect(0, 0, canvasW, canvasH);
+
+            for (let i = 0; i < capsules.length; i++) {
+                capsules[i].update();
+            }
+            resolveCapsuleCollisions();
+
+            for (let i = 0; i < capsules.length; i++) {
+                capsules[i].draw(gachaCtx);
+            }
+
+            requestAnimationFrame(animateGachaLoop);
+        }
+
+        /**
+         * ============================================================================
+         * 4. CONFETTI CELEBRATION ENGINE
+         * ============================================================================
+         */
+        const confettiCanvas = document.getElementById('confettiCanvas');
+        const confettiCtx = confettiCanvas.getContext('2d');
+        let confettiParticles = [];
+
+        function launchConfetti() {
+            confettiCanvas.width = window.innerWidth;
+            confettiCanvas.height = window.innerHeight;
+            const colors = ['#f43f5e', '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899'];
+            confettiParticles = [];
+
+            for (let i = 0; i < 110; i++) {
+                confettiParticles.push({
+                    x: window.innerWidth / 2 + (Math.random() - 0.5) * 160,
+                    y: window.innerHeight / 2 - 40,
+                    vx: (Math.random() - 0.5) * 18,
+                    vy: (Math.random() - 0.85) * 18,
+                    size: Math.random() * 8 + 5,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    rot: Math.random() * 360,
+                    vRot: (Math.random() - 0.5) * 14
+                });
+            }
+        }
+
+        function animateConfetti() {
+            if (confettiParticles.length > 0) {
+                confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+                confettiParticles.forEach((p) => {
+                    p.vy += 0.42;
+                    p.vx *= 0.98;
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.rot += p.vRot;
+
+                    confettiCtx.save();
+                    confettiCtx.translate(p.x, p.y);
+                    confettiCtx.rotate((p.rot * Math.PI) / 180);
+                    confettiCtx.fillStyle = p.color;
+                    confettiCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+                    confettiCtx.restore();
+                });
+                confettiParticles = confettiParticles.filter(p => p.y < confettiCanvas.height + 30);
+            } else {
+                confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+            }
+            requestAnimationFrame(animateConfetti);
+        }
+
+        /**
+         * ============================================================================
+         * 5. SPIN & DISPENSE WORKFLOW
+         * ============================================================================
+         */
+        const spinBtn = document.getElementById('spinBtn');
+        const crankWheel = document.getElementById('crankWheel');
+        const dispensedMiniCapsule = document.getElementById('dispensedMiniCapsule');
+        const chutePlaceholder = document.getElementById('chutePlaceholder');
+        const winnerModal = document.getElementById('winnerModal');
+        const machineHousing = document.querySelector('.theme-machine-body');
+        const suspenseHud = document.getElementById('suspenseHud');
+        const suspenseCandidateName = document.getElementById('suspenseCandidateName');
+        const suspenseBadgeIcon = document.getElementById('suspenseBadgeIcon');
+
+        function triggerGachaSpin() {
+            if (state.isSpinning || state.remainingStudents.length === 0) return;
+
+            state.isSpinning = true;
+            state.spotlightLocked = false;
+            state.lastWasJackpot = false;
+            spinBtn.disabled = true;
+
+            crankWheel.classList.remove('animate-crank');
+            void crankWheel.offsetWidth;
+            crankWheel.classList.add('animate-crank');
+
+            const thrill = state.thrillMode || 'suspense';
+            const totalPool = state.remainingStudents.length;
+            const targetIndex = Math.floor(Math.random() * totalPool);
+            const chosenStudent = state.remainingStudents[targetIndex];
+            const chosenCapsule = capsules[targetIndex];
+            const capsuleColor = chosenCapsule ? chosenCapsule.color.top : '#f59e0b';
+
+            // Shake machine slightly in suspense/jackpot modes
+            if (thrill !== 'classic') {
+                machineHousing.classList.add('animate-machine-thrill');
+            }
+
+            // Swirl & bounce capsules
+            const swirlTicks = thrill === 'classic' ? 4 : 7;
+            let ticks = 0;
+            const swirlInterval = setInterval(() => {
+                shakeAllCapsules(thrill === 'classic' ? 14 : 20);
+                sfx.playCrankTick(ticks * 30);
+                ticks++;
+                if (ticks >= swirlTicks) clearInterval(swirlInterval);
+            }, 115);
+
+            // Live tension spotlight scan across capsules before locking onto target
+            const scanSteps = thrill === 'classic' ? 6 : 16;
+            const scanIntervalMs = thrill === 'classic' ? 95 : 105;
+            let currentStep = 0;
+
+            suspenseHud.classList.remove('hidden');
+            suspenseHud.classList.add('animate-suspense-pulse');
+            suspenseBadgeIcon.textContent = thrill === 'jackpot' ? '👑' : '⚡';
+
+            const scanTimer = setInterval(() => {
+                if (capsules.length > 0) {
+                    // On the very last step, lock spotlight onto the true chosen capsule
+                    if (currentStep >= scanSteps - 1) {
+                        state.spotlightIndex = targetIndex;
+                        state.spotlightLocked = true;
+                        suspenseCandidateName.textContent = `LOCKED: ${chosenStudent}!`;
+                        suspenseBadgeIcon.textContent = '🎯';
+                    } else {
+                        state.spotlightIndex = Math.floor(Math.random() * capsules.length);
+                        const previewName = state.remainingStudents[state.spotlightIndex] || chosenStudent;
+                        suspenseCandidateName.textContent = previewName.split(' ')[0] + '...';
+                    }
+                }
+                sfx.playSuspenseScan(currentStep);
+                currentStep++;
+
+                if (currentStep >= scanSteps) {
+                    clearInterval(scanTimer);
+                }
+            }, scanIntervalMs);
+
+            const totalSpinDuration = scanSteps * scanIntervalMs + 260;
+
+            setTimeout(() => {
+                machineHousing.classList.remove('animate-machine-thrill');
+                suspenseHud.classList.remove('animate-suspense-pulse');
+
+                state.lastPickedStudent = chosenStudent;
+
+                // Check for Golden Jackpot bonus in Jackpot thrill mode (25% chance)
+                if (thrill === 'jackpot' && Math.random() < 0.25) {
+                    state.lastWasJackpot = true;
+                    const starKey = `${state.activeClass}::${chosenStudent}`;
+                    state.stars[starKey] = (state.stars[starKey] || 0) + 1;
+                    saveStateToStorage();
+                    renderStarTracker();
+                }
+
+                if (state.eliminateMode) {
+                    state.remainingStudents.splice(targetIndex, 1);
+                    capsules.splice(targetIndex, 1);
+                }
+
+                state.pickedHistory.unshift({
+                    name: chosenStudent,
+                    color: state.lastWasJackpot ? '#fbbf24' : capsuleColor,
+                    jackpot: state.lastWasJackpot,
+                    time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                });
+
+                sfx.playChuteClunk();
+                chutePlaceholder.classList.add('hidden');
+                dispensedMiniCapsule.style.background = state.lastWasJackpot
+                    ? 'linear-gradient(180deg, #fbbf24 50%, #fef08a 50%)'
+                    : `linear-gradient(180deg, ${capsuleColor} 50%, #ffffff 50%)`;
+                dispensedMiniCapsule.style.color = '#0f172a';
+                dispensedMiniCapsule.textContent = (state.lastWasJackpot ? '👑 ' : '') + chosenStudent.split(' ')[0];
+                dispensedMiniCapsule.classList.remove('hidden', 'animate-chute-drop');
+                void dispensedMiniCapsule.offsetWidth;
+                dispensedMiniCapsule.classList.add('animate-chute-drop');
+
+                updateMachineCounters();
+                renderPickedHistory();
+
+                setTimeout(() => {
+                    suspenseHud.classList.add('hidden');
+                    state.spotlightIndex = -1;
+                    state.spotlightLocked = false;
+                    openWinnerModal(chosenStudent, capsuleColor, state.lastWasJackpot);
+                    state.isSpinning = false;
+                    spinBtn.disabled = state.remainingStudents.length === 0;
+                }, 520);
+
+            }, totalSpinDuration);
+        }
+
+        function openWinnerModal(studentName, colorHex, isJackpot = false) {
+            document.getElementById('winnerNameDisplay').textContent = studentName;
+            const iconBadge = document.getElementById('winnerCapsuleIcon');
+            const jackpotBadge = document.getElementById('jackpotBonusBadge');
+
+            if (isJackpot) {
+                iconBadge.textContent = '👑';
+                iconBadge.style.background = 'linear-gradient(135deg, #fbbf24, #f59e0b)';
+                jackpotBadge.classList.remove('hidden');
+            } else {
+                iconBadge.textContent = '🌟';
+                iconBadge.style.background = `linear-gradient(135deg, ${colorHex}, #f59e0b)`;
+                jackpotBadge.classList.add('hidden');
+            }
+
+            const promptVal = document.getElementById('questionPromptInput').value.trim();
+            const promptBox = document.getElementById('modalPromptBox');
+            if (promptVal) {
+                document.getElementById('modalPromptText').textContent = promptVal;
+                promptBox.classList.remove('hidden');
+            } else {
+                promptBox.classList.add('hidden');
+            }
+
+            const returnBtn = document.getElementById('returnStudentBtn');
+            if (state.eliminateMode) {
+                returnBtn.classList.remove('hidden');
+            } else {
+                returnBtn.classList.add('hidden');
+            }
+
+            const starKey = `${state.activeClass}::${studentName}`;
+            document.getElementById('modalStudentStars').textContent = state.stars[starKey] || 0;
+
+            winnerModal.classList.remove('hidden');
+            if (isJackpot) {
+                sfx.playJackpotChime();
+            } else {
+                sfx.playCelebrationFanfare();
+            }
+            if (state.settings.confettiEnabled) {
+                launchConfetti();
+                if (isJackpot) {
+                    setTimeout(() => launchConfetti(), 300);
+                }
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 6. UI UPDATERS, TABS, GROUP GENERATOR & TIMER
+         * ============================================================================
+         */
+        function loadActiveClass(className) {
+            state.activeClass = className;
+            saveStateToStorage();
+            const roster = state.classes[className] || [];
+            state.remainingStudents = [...roster];
+            state.pickedHistory = [];
+
+            document.getElementById('classSelector').value = className;
+            document.getElementById('groupClassName').textContent = className;
+            document.getElementById('editingClassNameTitle').textContent = className;
+            document.getElementById('rosterTextarea').value = roster.join('\n');
+            document.getElementById('lineCountPreview').textContent = roster.length;
+            document.getElementById('totalStudentsBadge').textContent = roster.length;
+
+            dispensedMiniCapsule.classList.add('hidden');
+            chutePlaceholder.classList.remove('hidden');
+
+            rebuildCapsules();
+            renderPickedHistory();
+            renderClassListSidebar();
+            renderStarTracker();
+            generateGroups();
+        }
+
+        function renderStarTracker() {
+            const grid = document.getElementById('starTrackerGrid');
+            const roster = state.classes[state.activeClass] || [];
+            if (roster.length === 0) {
+                grid.innerHTML = `<p class="text-xs text-slate-400 italic col-span-full">Add students to track stars.</p>`;
+                return;
+            }
+
+            grid.innerHTML = roster.map(student => {
+                const key = `${state.activeClass}::${student}`;
+                const count = state.stars[key] || 0;
+                const safeName = student.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+                return `
+                    <div class="flex items-center justify-between bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2 text-slate-800">
+                        <span class="text-xs font-bold truncate pr-2">${student}</span>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button onclick="adjustStudentStar('${safeName}', -1)" class="w-6 h-6 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-xs flex items-center justify-center">-</button>
+                            <span class="text-xs font-extrabold text-amber-600 min-w-[2.2rem] text-center">${count} ⭐</span>
+                            <button onclick="adjustStudentStar('${safeName}', 1)" class="w-6 h-6 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold text-xs flex items-center justify-center">+</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        window.adjustStudentStar = function(studentName, delta) {
+            const key = `${state.activeClass}::${studentName}`;
+            const current = state.stars[key] || 0;
+            state.stars[key] = Math.max(0, current + delta);
+            saveStateToStorage();
+            renderStarTracker();
+            if (state.lastPickedStudent === studentName) {
+                document.getElementById('modalStudentStars').textContent = state.stars[key];
+            }
+            if (delta > 0) sfx.playCrankTick(300);
+        };
+
+        function updateMachineCounters() {
+            const total = (state.classes[state.activeClass] || []).length;
+            const ready = state.remainingStudents.length;
+            document.getElementById('remainingCount').textContent = ready;
+            document.getElementById('totalPoolCount').textContent = total;
+
+            const emptyMsg = document.getElementById('emptyGlobeMessage');
+            if (ready === 0 && total > 0) {
+                emptyMsg.classList.remove('hidden');
+                spinBtn.disabled = true;
+            } else {
+                emptyMsg.classList.add('hidden');
+                spinBtn.disabled = total === 0;
+            }
+        }
+
+        function renderPickedHistory() {
+            const container = document.getElementById('pickedHistoryList');
+            document.getElementById('pickedHistoryCount').textContent = state.pickedHistory.length;
+
+            if (state.pickedHistory.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 italic">No students picked yet. Turn the crank to begin!</p>`;
+                return;
+            }
+
+            container.innerHTML = state.pickedHistory.map((item, idx) => `
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold ${item.jackpot ? 'bg-amber-100 text-amber-900 border-amber-300' : 'bg-slate-100 text-slate-700 border-slate-200/80'} border">
+                    <span class="w-2.5 h-2.5 rounded-full" style="background:${item.color}"></span>
+                    ${item.jackpot ? '👑 ' : ''}${state.pickedHistory.length - idx}. ${item.name}
+                </span>
+            `).join('');
+        }
+
+        function populateClassDropdown() {
+            const selector = document.getElementById('classSelector');
+            selector.innerHTML = Object.keys(state.classes).map(name =>
+                `<option value="${name}">${name} (${state.classes[name].length})</option>`
+            ).join('');
+            selector.value = state.activeClass;
+        }
+
+        function renderClassListSidebar() {
+            const listEl = document.getElementById('classListCards');
+            const names = Object.keys(state.classes);
+            listEl.innerHTML = names.map(name => {
+                const isSelected = name === state.activeClass;
+                const count = state.classes[name].length;
+                const safeClassName = name.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+                return `
+                    <div class="flex items-center justify-between p-3 rounded-2xl border transition-all cursor-pointer ${isSelected ? 'bg-indigo-50 border-indigo-300 shadow-xs' : 'bg-slate-50 border-slate-200/70 hover:bg-slate-100'}"
+                         onclick="loadActiveClass('${safeClassName}')">
+                        <div>
+                            <div class="font-bold text-sm ${isSelected ? 'text-indigo-900' : 'text-slate-700'}">${name}</div>
+                            <div class="text-xs text-slate-500">${count} students</div>
+                        </div>
+                        ${names.length > 1 ? `
+                            <button onclick="event.stopPropagation(); deleteClass('${safeClassName}')" title="Delete Class" class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition-colors">
+                                ✕
+                            </button>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        window.deleteClass = function(name) {
+            if (Object.keys(state.classes).length <= 1) return;
+            delete state.classes[name];
+            const nextClass = Object.keys(state.classes)[0];
+            populateClassDropdown();
+            loadActiveClass(nextClass);
+        };
+
+        // Group Maker Logic
+        function generateGroups() {
+            const roster = [...(state.classes[state.activeClass] || [])];
+            const grid = document.getElementById('groupsOutputGrid');
+
+            if (roster.length === 0) {
+                grid.innerHTML = `<p class="text-sm text-slate-500 col-span-full text-center py-8">Add students in the Roster tab to create groups.</p>`;
+                return;
+            }
+
+            for (let i = roster.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [roster[i], roster[j]] = [roster[j], roster[i]];
+            }
+
+            const mode = document.getElementById('groupByType').value;
+            const numVal = Math.max(1, parseInt(document.getElementById('groupNumberInput').value, 10) || 4);
+
+            let numGroups = mode === 'count' ? Math.min(numVal, roster.length) : Math.max(1, Math.ceil(roster.length / numVal));
+            const groups = Array.from({ length: numGroups }, () => []);
+
+            roster.forEach((student, idx) => {
+                groups[idx % numGroups].push(student);
+            });
+
+            const badgeColors = ['bg-rose-500', 'bg-blue-500', 'bg-emerald-500', 'bg-amber-500', 'bg-violet-500', 'bg-cyan-500'];
+
+            grid.innerHTML = groups.map((members, idx) => `
+                <div class="bg-slate-50/90 rounded-2xl p-4 border border-slate-200/80 shadow-xs text-slate-800">
+                    <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-200">
+                        <span class="font-display font-bold text-slate-800 flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full ${badgeColors[idx % badgeColors.length]}"></span>
+                            Group ${idx + 1}
+                        </span>
+                        <span class="text-xs font-bold text-slate-500 bg-white px-2 py-0.5 rounded-full border border-slate-200">${members.length}</span>
+                    </div>
+                    <ul class="space-y-1.5">
+                        ${members.map(m => `<li class="text-sm font-medium text-slate-700 bg-white px-3 py-1.5 rounded-xl border border-slate-100">${m}</li>`).join('')}
+                    </ul>
+                </div>
+            `).join('');
+        }
+
+        // Classroom Countdown Timer Logic
+        let timerSeconds = 60;
+        let timerDefault = 60;
+        let timerInterval = null;
+
+        function updateTimerDisplay() {
+            const mins = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
+            const secs = String(timerSeconds % 60).padStart(2, '0');
+            const display = document.getElementById('timerDisplay');
+            display.textContent = `${mins}:${secs}`;
+            display.classList.toggle('text-rose-400', timerSeconds <= 10 && timerSeconds > 0);
+            display.classList.toggle('text-amber-300', timerSeconds > 10 || timerSeconds === 0);
+        }
+
+        function toggleTimer() {
+            const btn = document.getElementById('timerStartPauseBtn');
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+                btn.textContent = 'Resume';
+                btn.classList.replace('bg-amber-400', 'bg-emerald-500');
+            } else {
+                if (timerSeconds === 0) timerSeconds = timerDefault;
+                btn.textContent = 'Pause';
+                btn.classList.replace('bg-emerald-500', 'bg-amber-400');
+                timerInterval = setInterval(() => {
+                    if (timerSeconds > 0) {
+                        timerSeconds--;
+                        updateTimerDisplay();
+                    } else {
+                        clearInterval(timerInterval);
+                        timerInterval = null;
+                        btn.textContent = 'Start';
+                        btn.classList.replace('bg-amber-400', 'bg-emerald-500');
+                        sfx.playTimerAlarm();
+                    }
+                }, 1000);
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 7. EVENT LISTENERS & INITIALIZATION
+         * ============================================================================
+         */
+        document.addEventListener('DOMContentLoaded', () => {
+            applyCustomSettings();
+            populateClassDropdown();
+            loadActiveClass(state.activeClass);
+            animateGachaLoop();
+            animateConfetti();
+
+            window.addEventListener('resize', () => {
+                resizeGachaCanvas();
+            });
+
+            // Navigation Tabs
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const target = btn.dataset.tab;
+                    document.querySelectorAll('.tab-btn').forEach(b => {
+                        b.classList.remove('bg-white', 'text-indigo-600', 'shadow-sm');
+                        b.classList.add('text-slate-600');
+                    });
+                    btn.classList.add('bg-white', 'text-indigo-600', 'shadow-sm');
+                    btn.classList.remove('text-slate-600');
+
+                    document.querySelectorAll('.tab-content').forEach(sec => sec.classList.add('hidden'));
+                    document.getElementById(`tab-${target}`).classList.remove('hidden');
+
+                    if (target === 'picker') resizeGachaCanvas();
+                });
+            });
+
+            // Class Selector & Quick Roster Button
+            document.getElementById('classSelector').addEventListener('change', (e) => {
+                loadActiveClass(e.target.value);
+            });
+
+            document.getElementById('openRosterModalBtn').addEventListener('click', () => {
+                document.querySelector('[data-tab="roster"]').click();
+            });
+
+            // Machine Buttons
+            spinBtn.addEventListener('click', triggerGachaSpin);
+            document.getElementById('shakeBtn').addEventListener('click', () => {
+                shakeAllCapsules(18);
+                sfx.playCrankTick(120);
+            });
+            document.getElementById('resetRoundBtn').addEventListener('click', () => {
+                loadActiveClass(state.activeClass);
+                sfx.playCrankTick(240);
+            });
+            document.getElementById('emptyResetBtn').addEventListener('click', () => {
+                loadActiveClass(state.activeClass);
+            });
+
+            // Picker Mode Toggle
+            const modeEliminateBtn = document.getElementById('modeEliminateBtn');
+            const modeKeepBtn = document.getElementById('modeKeepBtn');
+            const modeBadge = document.getElementById('modeBadge');
+
+            modeEliminateBtn.addEventListener('click', () => {
+                state.eliminateMode = true;
+                modeEliminateBtn.classList.add('bg-white', 'text-indigo-600', 'shadow-sm');
+                modeEliminateBtn.classList.remove('text-slate-600');
+                modeKeepBtn.classList.remove('bg-white', 'text-indigo-600', 'shadow-sm');
+                modeKeepBtn.classList.add('text-slate-600');
+                modeBadge.textContent = 'Fair Turns (No Repeats)';
+                modeBadge.className = 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
+            });
+
+            modeKeepBtn.addEventListener('click', () => {
+                state.eliminateMode = false;
+                modeKeepBtn.classList.add('bg-white', 'text-indigo-600', 'shadow-sm');
+                modeKeepBtn.classList.remove('text-slate-600');
+                modeEliminateBtn.classList.remove('bg-white', 'text-indigo-600', 'shadow-sm');
+                modeEliminateBtn.classList.add('text-slate-600');
+                modeBadge.textContent = 'Infinite Pool (Repeats Allowed)';
+                modeBadge.className = 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800';
+            });
+
+            // Thrill Mode Selector Buttons
+            const thrillDescMap = {
+                classic: 'Quick & clean crank draw',
+                suspense: 'Spotlight scan + machine shake',
+                jackpot: 'High suspense + 25% Golden Star bonus'
+            };
+
+            function applyThrillModeUI() {
+                const currentThrill = state.thrillMode || 'suspense';
+                document.querySelectorAll('.thrill-btn').forEach(btn => {
+                    const active = btn.dataset.thrill === currentThrill;
+                    btn.classList.toggle('bg-amber-400', active);
+                    btn.classList.toggle('text-slate-950', active);
+                    btn.classList.toggle('shadow-xs', active);
+                    btn.classList.toggle('text-slate-600', !active);
+                });
+                document.getElementById('thrillModeDesc').textContent = thrillDescMap[currentThrill] || thrillDescMap.suspense;
+            }
+
+            document.querySelectorAll('.thrill-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.thrillMode = btn.dataset.thrill;
+                    localStorage.setItem('classGacha_thrillMode', state.thrillMode);
+                    applyThrillModeUI();
+                    sfx.playCrankTick(180);
+                });
+            });
+
+            applyThrillModeUI();
+
+            // Winner Modal Buttons
+            document.getElementById('closeWinnerModalBtn').addEventListener('click', () => {
+                winnerModal.classList.add('hidden');
+            });
+
+            document.getElementById('returnStudentBtn').addEventListener('click', () => {
+                if (state.lastPickedStudent && state.eliminateMode) {
+                    state.remainingStudents.push(state.lastPickedStudent);
+                    rebuildCapsules();
+                }
+                winnerModal.classList.add('hidden');
+            });
+
+            // Random Icebreaker Prompt
+            document.getElementById('randomPromptBtn').addEventListener('click', () => {
+                const pool = (state.settings.promptTemplates && state.settings.promptTemplates.length > 0)
+                    ? state.settings.promptTemplates
+                    : ICEBREAKER_PROMPTS;
+                const current = document.getElementById('questionPromptInput').value;
+                let next = pool[Math.floor(Math.random() * pool.length)];
+                if (pool.length > 1 && next === current) {
+                    next = pool[(pool.indexOf(next) + 1) % pool.length];
+                }
+                document.getElementById('questionPromptInput').value = next;
+            });
+
+            // Quick Prompt Template Select Dropdown
+            document.getElementById('promptTemplateSelect').addEventListener('change', (e) => {
+                if (e.target.value === '') return;
+                const pool = (state.settings.promptTemplates && state.settings.promptTemplates.length > 0)
+                    ? state.settings.promptTemplates
+                    : ICEBREAKER_PROMPTS;
+                const chosen = pool[parseInt(e.target.value, 10)];
+                if (chosen) {
+                    document.getElementById('questionPromptInput').value = chosen;
+                }
+                e.target.value = '';
+            });
+
+            // Award +1 Star inside Winner Modal
+            document.getElementById('modalAwardStarBtn').addEventListener('click', () => {
+                if (state.lastPickedStudent) {
+                    window.adjustStudentStar(state.lastPickedStudent, 1);
+                }
+            });
+
+            // Reset All Stars for current class
+            document.getElementById('resetStarsBtn').addEventListener('click', () => {
+                const roster = state.classes[state.activeClass] || [];
+                roster.forEach(student => {
+                    delete state.stars[`${state.activeClass}::${student}`];
+                });
+                saveStateToStorage();
+                renderStarTracker();
+            });
+
+            // Dismiss Announcement Banner for session
+            document.getElementById('hideBannerBtn').addEventListener('click', () => {
+                document.getElementById('announcementBanner').classList.add('hidden');
+            });
+
+            // Clear Picked History
+            document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+                state.pickedHistory = [];
+                renderPickedHistory();
+            });
+
+            // Timer Controls
+            document.getElementById('timerStartPauseBtn').addEventListener('click', toggleTimer);
+            document.getElementById('timerResetBtn').addEventListener('click', () => {
+                clearInterval(timerInterval);
+                timerInterval = null;
+                timerSeconds = timerDefault;
+                const btn = document.getElementById('timerStartPauseBtn');
+                btn.textContent = 'Start';
+                btn.classList.replace('bg-amber-400', 'bg-emerald-500');
+                updateTimerDisplay();
+            });
+
+            document.querySelectorAll('.preset-time-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                    timerDefault = parseInt(btn.dataset.time, 10);
+                    timerSeconds = timerDefault;
+                    const startBtn = document.getElementById('timerStartPauseBtn');
+                    startBtn.textContent = 'Start';
+                    startBtn.classList.replace('bg-amber-400', 'bg-emerald-500');
+                    updateTimerDisplay();
+                });
+            });
+
+            // Group Generator Button
+            document.getElementById('generateGroupsBtn').addEventListener('click', generateGroups);
+
+            // Roster Editor & Class Creation
+            const rosterTextarea = document.getElementById('rosterTextarea');
+            rosterTextarea.addEventListener('input', () => {
+                const lines = rosterTextarea.value.split('\n').map(s => s.trim()).filter(Boolean);
+                document.getElementById('lineCountPreview').textContent = lines.length;
+            });
+
+            document.getElementById('sortAlphabeticalBtn').addEventListener('click', () => {
+                const lines = rosterTextarea.value.split('\n').map(s => s.trim()).filter(Boolean);
+                lines.sort((a, b) => a.localeCompare(b));
+                rosterTextarea.value = lines.join('\n');
+            });
+
+            document.getElementById('saveRosterBtn').addEventListener('click', () => {
+                const lines = rosterTextarea.value.split('\n').map(s => s.trim()).filter(Boolean);
+                state.classes[state.activeClass] = lines;
+                populateClassDropdown();
+                loadActiveClass(state.activeClass);
+
+                const toast = document.getElementById('saveToast');
+                toast.classList.remove('opacity-0');
+                setTimeout(() => toast.classList.add('opacity-0'), 2200);
+            });
+
+            document.getElementById('addNewClassBtn').addEventListener('click', () => {
+                const input = document.getElementById('newClassNameInput');
+                const newName = input.value.trim();
+                if (!newName || state.classes[newName]) return;
+                state.classes[newName] = ["Student 1", "Student 2", "Student 3", "Student 4"];
+                input.value = '';
+                populateClassDropdown();
+                loadActiveClass(newName);
+            });
+
+            // Sound & Fullscreen Toggles
+            document.getElementById('soundToggleBtn').addEventListener('click', () => {
+                sfx.muted = !sfx.muted;
+                state.settings.soundEnabled = !sfx.muted;
+                saveStateToStorage();
+                document.getElementById('soundOnIcon').classList.toggle('hidden', sfx.muted);
+                document.getElementById('soundOffIcon').classList.toggle('hidden', !sfx.muted);
+                document.getElementById('toggleSoundCheckbox').checked = state.settings.soundEnabled;
+            });
+
+            document.getElementById('fullscreenBtn').addEventListener('click', () => {
+                if (!document.fullscreenElement) {
+                    document.documentElement.requestFullscreen().catch(() => {});
+                } else {
+                    document.exitFullscreen().catch(() => {});
+                }
+            });
+
+            /**
+             * ========================================================================
+             * 8. CUSTOMIZE DRAWER INTERACTIONS & JSON EXPORT / IMPORT
+             * ========================================================================
+             */
+            const drawerBackdrop = document.getElementById('customizeDrawerBackdrop');
+            const drawerPanel = document.getElementById('customizeDrawerPanel');
+
+            function openCustomizeDrawer() {
+                syncDrawerInputsWithState();
+                drawerBackdrop.classList.remove('hidden');
+                requestAnimationFrame(() => {
+                    drawerBackdrop.classList.remove('opacity-0');
+                    drawerPanel.classList.remove('translate-x-full');
+                });
+            }
+
+            function closeCustomizeDrawer() {
+                drawerBackdrop.classList.add('opacity-0');
+                drawerPanel.classList.add('translate-x-full');
+                setTimeout(() => {
+                    drawerBackdrop.classList.add('hidden');
+                }, 320);
+            }
+
+            document.getElementById('openCustomizeBtn').addEventListener('click', openCustomizeDrawer);
+            document.getElementById('closeCustomizeBtn').addEventListener('click', closeCustomizeDrawer);
+            document.getElementById('doneCustomizeBtn').addEventListener('click', closeCustomizeDrawer);
+            drawerBackdrop.addEventListener('click', (e) => {
+                if (e.target === drawerBackdrop) closeCustomizeDrawer();
+            });
+
+            // Theme Preset Buttons
+            document.querySelectorAll('.theme-preset-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const themeKey = btn.dataset.theme;
+                    const preset = THEME_PRESETS[themeKey];
+                    if (!preset) return;
+                    state.settings.theme = themeKey;
+                    state.settings.primaryColor = preset.primaryColor;
+                    state.settings.machineColor = preset.machineColor;
+                    saveStateToStorage();
+                    applyCustomSettings();
+                });
+            });
+
+            // Custom Color Pickers
+            document.getElementById('customPrimaryColor').addEventListener('input', (e) => {
+                state.settings.primaryColor = e.target.value;
+                saveStateToStorage();
+                applyCustomSettings();
+            });
+
+            document.getElementById('customMachineColor').addEventListener('input', (e) => {
+                state.settings.machineColor = e.target.value;
+                saveStateToStorage();
+                applyCustomSettings();
+            });
+
+            // Branding & Banner Inputs
+            document.getElementById('customTitleInput').addEventListener('input', (e) => {
+                state.settings.siteTitle = e.target.value;
+                saveStateToStorage();
+                applyCustomSettings();
+            });
+
+            document.getElementById('customSubtitleInput').addEventListener('input', (e) => {
+                state.settings.siteSubtitle = e.target.value;
+                saveStateToStorage();
+                applyCustomSettings();
+            });
+
+            document.getElementById('toggleBannerCheckbox').addEventListener('change', (e) => {
+                state.settings.bannerEnabled = e.target.checked;
+                saveStateToStorage();
+                applyCustomSettings();
+            });
+
+            document.getElementById('customBannerInput').addEventListener('input', (e) => {
+                state.settings.bannerText = e.target.value;
+                saveStateToStorage();
+                applyCustomSettings();
+            });
+
+            // Capsule Style Selection
+            document.querySelectorAll('.capsule-style-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.settings.capsuleStyle = btn.dataset.style;
+                    saveStateToStorage();
+                    applyCustomSettings();
+                });
+            });
+
+            // Sound & Confetti Checkboxes
+            document.getElementById('toggleSoundCheckbox').addEventListener('change', (e) => {
+                state.settings.soundEnabled = e.target.checked;
+                saveStateToStorage();
+                applyCustomSettings();
+            });
+
+            document.getElementById('toggleConfettiCheckbox').addEventListener('change', (e) => {
+                state.settings.confettiEnabled = e.target.checked;
+                saveStateToStorage();
+            });
+
+            // Winner Headline & Chips
+            document.getElementById('customWinnerTitleInput').addEventListener('input', (e) => {
+                state.settings.winnerTitle = e.target.value;
+                saveStateToStorage();
+                applyCustomSettings();
+            });
+
+            document.querySelectorAll('.winner-preset-chip').forEach(chip => {
+                chip.addEventListener('click', () => {
+                    state.settings.winnerTitle = chip.textContent;
+                    saveStateToStorage();
+                    applyCustomSettings();
+                });
+            });
+
+            // Stars Tracker Toggle
+            document.getElementById('toggleStarsCheckbox').addEventListener('change', (e) => {
+                state.settings.starsEnabled = e.target.checked;
+                saveStateToStorage();
+                applyCustomSettings();
+            });
+
+            // Custom Prompt Templates Textarea
+            document.getElementById('customPromptsTextarea').addEventListener('input', (e) => {
+                const lines = e.target.value.split('\n').map(l => l.trim()).filter(Boolean);
+                state.settings.promptTemplates = lines.length > 0 ? lines : [...ICEBREAKER_PROMPTS];
+                saveStateToStorage();
+                applyCustomSettings();
+            });
+
+            // Reset Custom Defaults
+            document.getElementById('resetCustomDefaultsBtn').addEventListener('click', () => {
+                state.settings = { ...DEFAULT_SETTINGS, promptTemplates: [...ICEBREAKER_PROMPTS] };
+                saveStateToStorage();
+                applyCustomSettings();
+            });
+
+            // Export JSON Backup
+            document.getElementById('exportBackupBtn').addEventListener('click', () => {
+                const payload = {
+                    app: 'ClassGacha',
+                    version: 2,
+                    exportedAt: new Date().toISOString(),
+                    classes: state.classes,
+                    activeClass: state.activeClass,
+                    stars: state.stars,
+                    settings: state.settings
+                };
+                const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `ClassGacha-Backup-${new Date().toISOString().slice(0, 10)}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+
+                const statusEl = document.getElementById('backupStatusMsg');
+                statusEl.textContent = '✓ Backup JSON downloaded!';
+                statusEl.classList.remove('hidden', 'text-rose-600');
+                statusEl.classList.add('text-emerald-600');
+            });
+
+            // Import JSON Backup
+            document.getElementById('importBackupInput').addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (evt) => {
+                    const statusEl = document.getElementById('backupStatusMsg');
+                    try {
+                        const data = JSON.parse(evt.target.result);
+                        if (!data.classes || typeof data.classes !== 'object') {
+                            throw new Error('Invalid backup format');
+                        }
+                        state.classes = data.classes;
+                        state.activeClass = data.activeClass && data.classes[data.activeClass]
+                            ? data.activeClass
+                            : Object.keys(data.classes)[0];
+                        state.stars = data.stars || {};
+                        state.settings = { ...DEFAULT_SETTINGS, ...(data.settings || {}) };
+
+                        saveStateToStorage();
+                        applyCustomSettings();
+                        populateClassDropdown();
+                        loadActiveClass(state.activeClass);
+
+                        statusEl.textContent = '✓ Backup restored successfully!';
+                        statusEl.classList.remove('hidden', 'text-rose-600');
+                        statusEl.classList.add('text-emerald-600');
+                    } catch (err) {
+                        statusEl.textContent = '✕ Could not read backup file. Please select a valid ClassGacha JSON.';
+                        statusEl.classList.remove('hidden', 'text-emerald-600');
+                        statusEl.classList.add('text-rose-600');
+                    }
+                    e.target.value = '';
+                };
+                reader.readAsText(file);
+            });
+        });
+    </script>
+</body>
+</html>
